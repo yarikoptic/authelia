@@ -6,7 +6,9 @@ import {
     getUser,
     getUserAttributeMetadata,
     patchChangeUser,
+    postChangePasswordForUser,
     postNewUser,
+    postSendResetPasswordEmailForUser,
 } from "@services/UserManagement";
 
 export function useAllUserInfoGET() {
@@ -35,4 +37,12 @@ export function useUserPOST() {
 
 export function useUserDELETE() {
     return useRemoteCall(deleteUser);
+}
+
+export function useChangePasswordForUserPOST(username: string, password: string) {
+    return useRemoteCall(() => postChangePasswordForUser(username, password));
+}
+
+export function useSendResetPasswordEmailForUserPOST(username: string) {
+    return useRemoteCall(() => postSendResetPasswordEmailForUser(username));
 }

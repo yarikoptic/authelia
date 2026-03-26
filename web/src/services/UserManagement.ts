@@ -1,5 +1,11 @@
 import { UserDetailsExtended } from "@models/UserManagement.js";
-import { AdminConfigPath, AdminUserAttributeMetadataPath, AdminUserRestPath } from "@services/Api";
+import {
+    AdminChangePasswordRestSubPath,
+    AdminConfigPath,
+    AdminSendResetPasswordEmailRestSubPath,
+    AdminUserAttributeMetadataPath,
+    AdminUserRestPath,
+} from "@services/Api";
 import { DeleteWithOptionalResponse, Get, PatchWithOptionalResponse, PostWithOptionalResponse } from "@services/Client";
 
 export interface AdminConfigBody {
@@ -42,7 +48,6 @@ export async function patchChangeUser(username: string, userData: Partial<UserDe
         delete data.password;
     }
 
-    // Build the update_mask query parameter
     const updateMaskParam = updateMask.join(",");
 
     return PatchWithOptionalResponse(`${AdminUserRestPath}/${username}?update_mask=${updateMaskParam}`, data);
@@ -56,4 +61,12 @@ export async function postNewUser(userData: UserDetailsExtended) {
 // deleteUser uses the rest api to delete an existing user.
 export async function deleteUser(username: string) {
     return DeleteWithOptionalResponse(`${AdminUserRestPath}/${username}`);
+}
+
+export async function postChangePasswordForUser(username: string, password: string) {
+    return PostWithOptionalResponse(`${AdminUserRestPath}/${username}${AdminChangePasswordRestSubPath}`, { password });
+}
+
+export async function postSendResetPasswordEmailForUser(username: string) {
+    return PostWithOptionalResponse(`${AdminUserRestPath}/${username}${AdminSendResetPasswordEmailRestSubPath}`);
 }

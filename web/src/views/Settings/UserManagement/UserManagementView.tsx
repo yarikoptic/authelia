@@ -1,8 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { ForwardToInbox, LockReset, MoreVert } from "@mui/icons-material";
 import DeleteIcon from "@mui/icons-material/DeleteOutlined";
 import EditIcon from "@mui/icons-material/Edit";
-import { Box, Button, Stack, Typography } from "@mui/material";
+import {
+    Box,
+    Button,
+    Divider,
+    ListItemIcon,
+    ListItemText,
+    Menu,
+    MenuItem,
+    Stack,
+    Typography,
+    useTheme,
+} from "@mui/material";
 import { DataGrid, GridActionsCellItem, GridColDef, GridRowParams, GridRowsProp } from "@mui/x-data-grid";
 import { useTranslation } from "react-i18next";
 
@@ -10,24 +22,37 @@ import { useNotifications } from "@hooks/NotificationsContext";
 import { useAllUserInfoGET } from "@hooks/UserManagement";
 import { UserDetailsExtended } from "@models/UserManagement.ts";
 import { Method2FA, to2FAString, toSecondFactorMethod } from "@services/UserInfo";
+import { postSendResetPasswordEmailForUser } from "@services/UserManagement.ts";
+import VerifyActionDialog from "@views/Settings/Common/VerifyActionDialog.tsx";
 import EditUserDialog from "@views/Settings/UserManagement/EditUserDialog";
 import NewUserDialog from "@views/Settings/UserManagement/NewUserDialog.tsx";
+import SetUserPasswordDialog from "@views/Settings/UserManagement/SetPasswordDialog.tsx";
 import VerifyDeleteUserDialog from "@views/Settings/UserManagement/VerifyDeleteUserDialog.tsx";
 
 const UserManagementView = () => {
     const { t: translate } = useTranslation("settings");
-    const { createErrorNotification } = useNotifications();
+    const { createErrorNotification, createSuccessNotification } = useNotifications();
+    const theme = useTheme();
 
     const [users, fetchUsers, , fetchUsersError] = useAllUserInfoGET();
     const [selectedUser, setSelectedUser] = useState<null | UserDetailsExtended>(null);
     const [userToDelete, setUserToDelete] = useState("");
+    const [userForPasswordReset, setUserForPasswordReset] = useState("");
+    const [userForPasswordChange, setUserForPasswordChange] = useState("");
+
     const [isEditUserDialogOpen, setIsEditUserDialogOpen] = useState(false);
     const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
     const [isVerifyDeleteUserDialogOpen, setIsVerifyDeleteUserDialogOpen] = useState(false);
+    const [isPasswordResetDialogOpen, setIsPasswordResetDialogOpen] = useState(false);
+    const [isPasswordChangeDialogOpen, setIsPasswordChangeDialogOpen] = useState(false);
+
+    const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+    const [menuUsername, setMenuUsername] = useState<string>("");
+    const isMenuOpen = Boolean(anchorEl);
 
     const handleRowClick = (params: GridRowParams) => {
         if (!users) {
-            createErrorNotification(translate("Unable to edit user."));
+            createErrorNotification(translate("Unable to edit user"));
             return;
         }
         handleOpenEditUserDialog(params.row.username);
@@ -37,6 +62,8 @@ const UserManagementView = () => {
         setIsEditUserDialogOpen(false);
         setIsVerifyDeleteUserDialogOpen(false);
         setIsNewUserDialogOpen(false);
+        setIsPasswordResetDialogOpen(false);
+        setIsPasswordChangeDialogOpen(false);
     }, []);
 
     const handleOpenEditUserDialog = useCallback(
@@ -82,6 +109,80 @@ const UserManagementView = () => {
         fetchUsers();
     }, [handleResetState, setIsVerifyDeleteUserDialogOpen, fetchUsers]);
 
+    const handleOpenPasswordResetDialog = useCallback((username: string) => {
+        setUserForPasswordReset(username);
+        setIsPasswordResetDialogOpen(true);
+    }, []);
+
+    const handleClosePasswordResetDialog = useCallback(() => {
+        setIsPasswordResetDialogOpen(false);
+        handleResetState();
+        fetchUsers();
+    }, [handleResetState, fetchUsers]);
+
+    const handleSendPasswordResetEmail = async (username: string) => {
+        try {
+            await postSendResetPasswordEmailForUser(username);
+            createSuccessNotification(translate("Password reset email sent successfully"));
+            handleClosePasswordResetDialog();
+        } catch (err) {
+            console.error(err);
+            createErrorNotification(translate("Error sending password reset email"));
+        }
+    };
+
+    const handleOpenPasswordChangeDialog = useCallback((username: string) => {
+        setUserForPasswordChange(username);
+        setIsPasswordChangeDialogOpen(true);
+    }, []);
+
+    const handleClosePasswordChangeDialog = useCallback(() => {
+        setIsPasswordChangeDialogOpen(false);
+        handleResetState();
+        fetchUsers();
+    }, [handleResetState, fetchUsers]);
+
+    const handleOpenActionMenu = useCallback((event: React.MouseEvent<HTMLElement>, username: string) => {
+        event.stopPropagation();
+        setAnchorEl(event.currentTarget);
+        setMenuUsername(username);
+    }, []);
+
+    const handleCloseMenu = () => {
+        setAnchorEl(null);
+        setMenuUsername("");
+    };
+
+    type MenuAction = "change-password" | "delete-user" | "edit-user" | "send-reset-email";
+    const handleMenuAction = useCallback(
+        (action: MenuAction) => {
+            switch (action) {
+                case "send-reset-email":
+                    handleOpenPasswordResetDialog(menuUsername);
+                    break;
+                case "change-password":
+                    handleOpenPasswordChangeDialog(menuUsername);
+                    break;
+                case "edit-user":
+                    handleOpenEditUserDialog(menuUsername);
+                    break;
+                case "delete-user":
+                    handleOpenVerifyDeleteUserDialog(menuUsername);
+                    break;
+                default:
+                    console.log(`Unhandled action: ${action} for user: ${menuUsername}`);
+            }
+            handleCloseMenu();
+        },
+        [
+            menuUsername,
+            handleOpenPasswordResetDialog,
+            handleOpenPasswordChangeDialog,
+            handleOpenEditUserDialog,
+            handleOpenVerifyDeleteUserDialog,
+        ],
+    );
+
     useEffect(() => {
         fetchUsers();
     }, [fetchUsers]);
@@ -98,7 +199,7 @@ const UserManagementView = () => {
         }
 
         if (!Array.isArray(users)) {
-            createErrorNotification("Error fetching User Info");
+            createErrorNotification(translate("There was an issue retrieving user info"));
             return [];
         }
 
@@ -143,7 +244,7 @@ const UserManagementView = () => {
                     <GridActionsCellItem
                         key="edit"
                         icon={<EditIcon />}
-                        label="Edit"
+                        label={translate("Edit this {{item}}", { item: "user" })}
                         className="textPrimary"
                         onClick={() => handleOpenEditUserDialog(params.row.username)}
                         color="inherit"
@@ -151,8 +252,15 @@ const UserManagementView = () => {
                     <GridActionsCellItem
                         key="delete"
                         icon={<DeleteIcon />}
-                        label="Delete"
+                        label={translate("Delete {{item}}", { item: "user" })}
                         onClick={() => handleOpenVerifyDeleteUserDialog(params.row.username)}
+                        color="inherit"
+                    />,
+                    <GridActionsCellItem
+                        key="more"
+                        icon={<MoreVert />}
+                        label={translate("More actions")}
+                        onClick={(e) => handleOpenActionMenu(e as React.MouseEvent<HTMLElement>, params.row.username)}
                         color="inherit"
                     />,
                 ];
@@ -189,6 +297,72 @@ const UserManagementView = () => {
                 open={isVerifyDeleteUserDialogOpen}
                 onCancel={handleCloseVerifyDeleteUserDialog}
             />
+
+            <SetUserPasswordDialog
+                open={isPasswordChangeDialogOpen}
+                username={userForPasswordChange}
+                onCancel={handleClosePasswordChangeDialog}
+            />
+
+            <VerifyActionDialog
+                open={isPasswordResetDialogOpen}
+                title={translate("Reset Password")}
+                message={
+                    translate(
+                        "You are about to send a password reset email to {{user}} {{username}}, would you like to continue",
+                        { user: "user", username: userForPasswordReset },
+                    ) + "?"
+                }
+                cancelText={translate("Cancel")}
+                confirmText={translate("Send Password Reset Email")}
+                onConfirm={() => {
+                    handleSendPasswordResetEmail(userForPasswordReset);
+                }}
+                onCancel={handleClosePasswordResetDialog}
+            />
+
+            <Menu
+                anchorEl={anchorEl}
+                open={isMenuOpen}
+                onClose={handleCloseMenu}
+                anchorOrigin={{
+                    horizontal: "right",
+                    vertical: "bottom",
+                }}
+                transformOrigin={{
+                    horizontal: "right",
+                    vertical: "top",
+                }}
+            >
+                <MenuItem onClick={() => handleMenuAction("send-reset-email")}>
+                    <ListItemIcon>
+                        <ForwardToInbox fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText>Send Password Reset Email</ListItemText>
+                </MenuItem>
+                <MenuItem onClick={() => handleMenuAction("change-password")}>
+                    <ListItemIcon>
+                        <LockReset fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText>Change Password</ListItemText>
+                </MenuItem>
+
+                <Divider />
+
+                <MenuItem onClick={() => handleMenuAction("edit-user")}>
+                    <ListItemIcon>
+                        <EditIcon fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText>Edit User</ListItemText>
+                </MenuItem>
+                <MenuItem onClick={() => handleMenuAction("delete-user")}>
+                    <ListItemIcon>
+                        <DeleteIcon sx={{ color: theme.palette.error.main }} fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText sx={{ color: theme.palette.error.main }}>Delete User</ListItemText>
+                </MenuItem>
+            </Menu>
+
             <Stack direction={"row"} spacing={1} sx={{ mb: 1 }}>
                 <Button size="medium" variant="contained" onClick={handleOpenNewUserDialog}>
                     {translate("Add a {{item}}", { item: "user" })}

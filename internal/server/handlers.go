@@ -300,8 +300,8 @@ func handlerMain(config *schema.Configuration, providers middlewares.Providers) 
 			r.DELETE("/api/admin/groups/{group}", RequireAdminUser1FA(handlers.DeleteGroupDELETE))
 
 			//TODO: add config option to allow disabling this separately from the existing flags.
-			r.POST("/api/admin/{username}/password/change", RequireAdminUser1FA(handlers.AdminChangePasswordPOST))
-			r.POST("/api/admin/{username}/password/reset", RequireAdminUser1FA(handlers.AdminResetPasswordPOST))
+			r.POST("/api/admin/users/{username}/password/change", RequireAdminUser1FA(handlers.AdminChangePasswordPOST))
+			r.POST("/api/admin/users/{username}/password/reset", RequireAdminUser1FA(handlers.AdminResetPasswordPOST))
 		}
 	}
 
