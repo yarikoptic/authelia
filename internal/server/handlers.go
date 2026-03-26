@@ -283,7 +283,7 @@ func handlerMain(config *schema.Configuration, providers middlewares.Providers) 
 	r.POST("/api/user/info/2fa_method", middleware1FA(handlers.MethodPreferencePOST))
 
 	if config.Administration.Enabled {
-		r.GET("/api/admin/config", RequireAdminUser1FA(handlers.AdminConfigGET))
+		r.GET("/api/admin/config", RequireAdminUser1FA(handlers.AdminConfigurationGET))
 
 		if config.Administration.EnableUserManagement {
 			r.GET("/api/admin/user-fields", RequireAdminUser1FA(handlers.UserManagementAttributesGet))
@@ -298,6 +298,10 @@ func handlerMain(config *schema.Configuration, providers middlewares.Providers) 
 			r.GET("/api/admin/groups", RequireAdminUser1FA(handlers.GetGroupsGET))
 			r.POST("/api/admin/groups", RequireAdminUser1FA(handlers.NewGroupPOST))
 			r.DELETE("/api/admin/groups/{group}", RequireAdminUser1FA(handlers.DeleteGroupDELETE))
+
+			//TODO: add config option to allow disabling this separately from the existing flags.
+			r.POST("/api/admin/{username}/password/change", RequireAdminUser1FA(handlers.AdminChangePasswordPOST))
+			r.POST("/api/admin/{username}/password/reset", RequireAdminUser1FA(handlers.AdminResetPasswordPOST))
 		}
 	}
 

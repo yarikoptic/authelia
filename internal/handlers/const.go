@@ -80,11 +80,11 @@ const (
 	messageUnableToAddUser                       = "Unable to add specified user"
 	messageUnableToModifyUser                    = "Unable to modify specified user"
 	messageUnableToDeleteUser                    = "Unable to delete specified user"
-	messageNewUserRequiredFields                 = "Username, DisplayName, and Password are required fields"
 	messageIncompleteUserCreation                = "The user has been created but metadata creation failed"
 	messageUnableToDeleteUserMetadata            = "Unable to delete specified user metadata"
 	messageUsernameRequired                      = "username parameter required"
 	messageInvalidEmail                          = "invalid email address"
+	messageUnableToSendPasswordResetEmail        = "Unable to send password reset email"
 )
 
 const (

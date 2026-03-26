@@ -32,6 +32,9 @@ const (
 	eventEmailActionPasswordChange       = "Password Change"
 	eventEmailActionPasswordModifySuffix = "was successful."
 
+	eventEmailActionAdminPasswordModifyPrefix = "an admin completed a"
+	eventEmailActionAdminPasswordModifySuffix = "for your account."
+
 	eventLogCategoryOneTimePassword    = "One-Time Password"
 	eventLogCategoryWebAuthnCredential = "WebAuthn Credential" //nolint:gosec
 )
@@ -191,7 +194,7 @@ func UserIsAdmin(ctx *middlewares.AutheliaCtx, userGroups []string) bool {
 	return slices.Contains(userGroups, ctx.Configuration.Administration.AdminGroup)
 }
 
-//nolint:gocyclo
+//
 //nolint:gocyclo
 func GenerateUserChangeLog(original *authentication.UserDetailsExtended, changes *authentication.UserDetailsExtended) map[string]interface{} {
 	changeLog := make(map[string]interface{})
@@ -296,6 +299,7 @@ func GenerateUserChangeLog(original *authentication.UserDetailsExtended, changes
 //
 //nolint:gocyclo
 func GenerateUserChangeLogWithMask(oldUser, newUser *authentication.UserDetailsExtended, updateMask []string) map[string]interface{} {
+	//TODO: refactor to handle arbitrary fields.
 	changes := make(map[string]interface{})
 
 	if oldUser == nil || newUser == nil {
