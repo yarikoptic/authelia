@@ -75,6 +75,14 @@ steps:
       NODE_OPTIONS: "--no-deprecation"
     if: build.env("CI_BYPASS") != "true"
 
+  - label: ":game_die: Fuzz Test"
+    command: "authelia-scripts --log-level debug fuzztest ./..."
+    agents:
+      build: "unit-test"
+    key: "fuzz-test"
+
+    if: build.env("CI_BYPASS") != "true"
+
   - label: ":grype: Vulnerability Scanning"
     command: "grypescans.sh"
 EOF
